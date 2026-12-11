@@ -145,6 +145,7 @@
 #define CMD_MIDI_IN            0x8F
 #define MIDI_IN_SRC_USB        0
 #define MIDI_IN_SRC_BLE        1
+#define CMD_MIDI_PC            0x90  /* A→C: + program(1) — Program Change to the hosts */
 
 #define CMD_USB_HEADSET_REPORT 0x8B  /* Board C→A: len(1)+raw HID report+USB volume(1) */
 #define CMD_VU_STREAM          0x5C  /* Board A→C: + enabled(1) — start/stop the 30 Hz VU feed */

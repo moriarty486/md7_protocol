@@ -146,6 +146,10 @@
 #define MIDI_IN_SRC_USB        0
 #define MIDI_IN_SRC_BLE        1
 
+/* A→C: + program(1), 0-127 — send a MIDI Program Change to the hosts, so a
+ * controller or DAW follows the patch Free Play has loaded. */
+#define CMD_MIDI_PC            0x90
+
 #define CMD_USB_HEADSET_REPORT 0x8B  /* Board C→A: len(1)+raw HID report+USB volume(1) */
 #define CMD_VU_STREAM          0x5C  /* Board A→C: + enabled(1) — start/stop the 30 Hz VU feed */
 #define CMD_VU_LEVEL           0x5D  /* Board C→A: + level(1): AMY output peak 0-100 (log-mapped) */

@@ -83,11 +83,20 @@
 
 /* ── SD Card / Sampler File Ops ───────────────── */
 #define CMD_SD_LIST              0x41  /* Board A→C: + [path_len(1)+path(N)] relative dir
-                                        * (no payload = card root); dirs flagged 0x04 */
+                                        * (no payload = card root); dirs flagged 0x04.
+                                        * Optional + start(2, LE) after the path (path_len
+                                        * may be 0 for the root): the entry to list from,
+                                        * 0 when absent. Board C replies with at most
+                                        * MD7_SD_LIST_PAGE entries; Board A asks again
+                                        * from start + count until it has `total`. */
 #define CMD_SD_MAKE_TEST         0x8A  /* Board A→C: no payload — debug: create testdir +
                                         * small test WAVs on the SD card (browser tests) */
 #define CMD_SD_LOAD              0x42  /* Board A→C: + bank(1)+preset_idx(1)+fname_len(1)+fname(N) */
-#define CMD_SD_LIST_RESP         0x43  /* Board C→A: file listing entry */
+#define CMD_SD_LIST_RESP         0x43  /* Board C→A: header frame count(1) [+ total(2, LE):
+                                        * entries in the whole folder; absent from older
+                                        * Board C firmware, meaning total = count], then
+                                        * `count` entry frames flags(1)+name_len(1)+name(N) */
+#define MD7_SD_LIST_PAGE         32    /* Most entries Board C sends per CMD_SD_LIST */
 #define CMD_SD_LOAD_RESP         0x44  /* Board C→A: + bank(1)+result(1)+preset_cnt(1)+name_len(1)+name(N) */
 #define CMD_SD_UNLOAD            0x63  /* Board A→C: + bank(1) — unload WAV bank (frees file + buffers) */
 #define CMD_SD_LIST_PRESETS      0x45  /* Board A→C: + fname_len(1)+fname(N) — list SF2 presets */

@@ -145,6 +145,7 @@
 #define CMD_MIDI_IN            0x8F
 #define MIDI_IN_SRC_USB        0
 #define MIDI_IN_SRC_BLE        1
+#define CMD_MIDI_PC            0x90  /* A→C: + program(1) — Program Change to the hosts */
 
 /* A→C: + program(1), 0-127 — send a MIDI Program Change to the hosts, so a
  * controller or DAW follows the patch Free Play has loaded. */

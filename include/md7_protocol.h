@@ -160,6 +160,34 @@
  * controller or DAW follows the patch Free Play has loaded. */
 #define CMD_MIDI_PC            0x90
 
+/* ── Host tunnel (MD-7 SysEx) ──────────────────────
+ * The editor's SysEx protocol (sound engine doc/sysex_implementation.md):
+ * Board C owns the MIDI endpoints and the SD card; requests about Board A's
+ * state go across these, without the F0…F7 framing.  Every byte of a body is
+ * 7-bit.  A body must fit one frame (MD7_HOST_BODY_MAX). */
+#define MD7_HOST_BODY_MAX      127
+
+/* C→A: + source(1) + body: seq(1) + cmd(1) + payload(N).  source is
+ * MIDI_IN_SRC_USB or MIDI_IN_SRC_BLE.  Board C also sends HELLO (cmd 0x01,
+ * no payload) on its own to learn Board A's version. */
+#define CMD_HOST_REQ           0x91
+
+/* A→C: + source(1) + body.  A reply: seq(1, copied) + cmd+0x40(1) +
+ * status(1) + payload(N).  A notice: seq(1) = 0 + cmd(1, 0x70-0x7F) +
+ * payload(N); source is ignored and it goes to the USB host.  The reply to
+ * Board C's HELLO carries status + Board A's version (major, minor, patch).
+ * Board C answers the host NAK busy if a reply takes over 200 ms. */
+#define CMD_HOST_RSP           0x92
+
+/* Card sync session: + state(1).
+ * C→A: ACTIVE at SYNC_BEGIN (Board A shows "Syncing..."), ENDED when the
+ * session is over (Board A reloads sample slots and the kit).
+ * A→C: CANCELLED, the user pressed a key. */
+#define CMD_HOST_SYNC          0x93
+#define MD7_SYNC_ENDED         0
+#define MD7_SYNC_ACTIVE        1
+#define MD7_SYNC_CANCELLED     2
+
 #define CMD_USB_HEADSET_REPORT 0x8B  /* Board C→A: len(1)+raw HID report+USB volume(1) */
 #define CMD_VU_STREAM          0x5C  /* Board A→C: + enabled(1) — start/stop the 30 Hz VU feed */
 #define CMD_VU_LEVEL           0x5D  /* Board C→A: + level(1): AMY output peak 0-100 (log-mapped) */

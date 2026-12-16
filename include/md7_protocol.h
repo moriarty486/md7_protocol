@@ -179,6 +179,59 @@
  * Board C answers the host NAK busy if a reply takes over 200 ms. */
 #define CMD_HOST_RSP           0x92
 
+/* ── Parameters over the tunnel (MD-7 SysEx §5) ────
+ * Bodies are <seq> <cmd> <payload>, as CMD_HOST_REQ/RSP carry them.  s14 is
+ * value + 8192 in two 7-bit bytes, low first.  Board A owns every value.
+ *   GET      page, id           -> status, page, id, s14
+ *   SET      page, id, s14      -> status, page, id, s14 applied (clamped)
+ *   DUMP     page, first id     -> status, page, count, count x (id, s14),
+ *                                  next id (MD7_HOST_DUMP_DONE when done)
+ *   CHANGED  notice: page, id, s14 */
+#define MD7_HOST_PARAM_GET     0x10
+#define MD7_HOST_PARAM_SET     0x11
+#define MD7_HOST_PARAM_DUMP    0x12
+#define MD7_HOST_PARAM_CHANGED 0x70
+#define MD7_HOST_DUMP_DONE     0x7F
+
+/* Board A -> C only, sent with the reply to Board C's HELLO: a CMD_HOST_RSP
+ * of source(1) + seq 0 + MD7_HOST_CAPS + caps_lo(1) + caps_hi(1), 7 bits
+ * each, holding the HELLO capability bits that depend on Board A's build.
+ * Board C keeps it to itself.  Older Board C firmware ignores it (seq 0 and a
+ * command below the notices). */
+#define MD7_HOST_CAPS          0x01
+#define MD7_HOST_CAP_PARAMS    0x04
+
+/* Parameter pages and ids.  Ids are the wire contract: add at the end. */
+#define MD7_PAGE_SOUND         0   /* Free Play sound */
+#define MD7_PAGE_SETTINGS      1
+
+typedef enum {
+    MD7_SOUND_BEND = 0,            /* -127..127, 0 = centre, stays until set */
+    MD7_SOUND_MOD,                 /* 0..127, as is all below unless noted   */
+    MD7_SOUND_CUTOFF,
+    MD7_SOUND_RESONANCE,
+    MD7_SOUND_FILTER_ENV,
+    MD7_SOUND_KEY_TRACK,
+    MD7_SOUND_FILTER_TYPE,         /* 0=LP12, 1=LP24, 2=BP, 3=HP */
+    MD7_SOUND_VIBRATO,
+    MD7_SOUND_ATTACK,
+    MD7_SOUND_DECAY,
+    MD7_SOUND_SUSTAIN,
+    MD7_SOUND_RELEASE,
+    MD7_SOUND_PATCH,               /* 0..359 */
+    MD7_SOUND_OCTAVE,              /* -2..2 */
+    MD7_SOUND_ARP_BPM,             /* 40..240 */
+    MD7_SOUND_COUNT
+} md7_sound_param_t;
+
+typedef enum {
+    MD7_SETTING_USB_AUDIO = 0,     /* 0/1, reboots Board C */
+    MD7_SETTING_DUAL_OUT,          /* 0/1 */
+    MD7_SETTING_LED_BRIGHTNESS,    /* 0..100 */
+    MD7_SETTING_MIC_GAIN,          /* 0..100 */
+    MD7_SETTING_COUNT
+} md7_setting_param_t;
+
 /* Card sync session: + state(1).
  * C→A: ACTIVE at SYNC_BEGIN (Board A shows "Syncing..."), ENDED when the
  * session is over (Board A reloads sample slots and the kit).

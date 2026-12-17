@@ -369,6 +369,49 @@ typedef enum {
 #define DJ_MIX_EQ_TILT         0x02
 #define CMD_ACK_KEYPRESS       0xFD  /* Board C → A: ack for note on/off, + note(1) (legacy, deprecated) */
 
+/* ── MIDI clock and transport (Board A ⇄ C) ───────
+ * Board C owns the clock: the AMY sequencer lives there and beat pulses
+ * (CMD_BEAT_PULSE) already carry its time to Board A, so Board A never sees
+ * a clock tick.  A MIDI Clock byte (F8) from a host is consumed on Board C
+ * and is NOT forwarded in CMD_MIDI_IN.  Start, Continue and Stop (FA, FB,
+ * FC) are still forwarded there, so Board A can start and stop its page.
+ *
+ * Ids 0xA0-0xA2 are chosen clear of every id in use or in an open branch. */
+
+/* A→C: + mode(1) — where tempo comes from.
+ *   MD7_CLOCK_INTERNAL  the unit's own clock; sends nothing
+ *   MD7_CLOCK_SEND      the unit's own clock, and send MIDI Clock, Start and
+ *                       Stop to the hosts while a page is playing
+ *   MD7_CLOCK_EXTERNAL  follow MIDI Clock from a host; sends nothing
+ * Board C starts in MD7_CLOCK_INTERNAL, so Board A sends this after a Board C
+ * reboot (as for CMD_MIDI_CFG).  Any other value is treated as internal. */
+#define CMD_MIDI_CLOCK_MODE    0xA0
+#define MD7_CLOCK_INTERNAL     0
+#define MD7_CLOCK_SEND         1
+#define MD7_CLOCK_EXTERNAL     2
+
+/* A→C: + action(1) + align(1) — Board A's page has started or stopped
+ * playing, for the hosts to follow (MD7_CLOCK_SEND only; ignored otherwise).
+ * action: MD7_TRANSPORT_START or MD7_TRANSPORT_STOP.  For a start, `align` is
+ * the number of PPQ-48 ticks between the steps on which the page can begin
+ * (step ticks × steps per beat the page waits for); Board C sends Start on
+ * the next tick that is a multiple of it, the same tick on which the page
+ * fires its first step, so the host and the page start together. */
+#define CMD_MIDI_TRANSPORT     0xA1
+#define MD7_TRANSPORT_STOP     0
+#define MD7_TRANSPORT_START    1
+
+/* C→A: + state(1) + bpm(2, little-endian) — what the external clock is
+ * doing.  Sent when the state changes, and while locked when the tempo has
+ * moved by 1 BPM or more (at most about 4 a second).  bpm is the tempo Board C
+ * is running at: the followed tempo when locked, and the last followed tempo
+ * when lost (Board C keeps playing at it on its own clock), else 0. */
+#define CMD_MIDI_CLOCK_STATE   0xA2
+#define MD7_CLOCK_STATE_OFF    0   /* not following (mode is not external) */
+#define MD7_CLOCK_STATE_WAIT   1   /* following, no clock yet: internal tempo */
+#define MD7_CLOCK_STATE_LOCKED 2   /* following the host's clock */
+#define MD7_CLOCK_STATE_LOST   3   /* the clock stopped: internal, last tempo */
+
 /* ── Sequencer track channel enums ─────────────── */
 #define SEQ_TRK_COUNT     4
 #define SEQ_TRK_KEYS      13   /* C4..B4 + C-HIGH */

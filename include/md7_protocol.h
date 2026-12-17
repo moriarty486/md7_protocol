@@ -160,6 +160,12 @@
  * controller or DAW follows the patch Free Play has loaded. */
 #define CMD_MIDI_PC            0x90
 
+/* A→C: + lsb(1) + msb(1), 7 bits each (8192 = centre, as CMD_PITCH_BEND) —
+ * send a MIDI Pitch Bend to the hosts.  Sent only for the unit's own bend
+ * control, never for a bend that came in from a host, so a host that echoes
+ * what it receives cannot start a loop. */
+#define CMD_MIDI_BEND          0x94
+
 /* ── Host tunnel (MD-7 SysEx) ──────────────────────
  * The editor's SysEx protocol (sound engine doc/sysex_implementation.md):
  * Board C owns the MIDI endpoints and the SD card; requests about Board A's
@@ -451,7 +457,13 @@ typedef enum {
     PARAM_FILTER_TYPE     = 0x13,   /* 0=LP12, 1=LP24, 2=BP, 3=HP */
     PARAM_FILTER_ENV      = 0x14,   /* eg0 → cutoff depth */
     PARAM_FILTER_KBD      = 0x15,   /* key tracking */
-    PARAM_FILTER_MOD      = 0x16    /* LFO → cutoff depth */
+    PARAM_FILTER_MOD      = 0x16,   /* LFO → cutoff depth */
+    /* Free Play part mix from a MIDI host (CC7, CC11, CC10), 0..127 each.
+     * They scale the synth bus before the unit's own volume, so the volume
+     * control on the unit is left alone.  127/127/64 is neutral. */
+    PARAM_PART_VOLUME     = 0x17,   /* CC7, squared law */
+    PARAM_PART_EXPRESSION = 0x18,   /* CC11, squared law, multiplies CC7 */
+    PARAM_PART_PAN        = 0x19    /* CC10, 0 = left, 64 = centre, 127 = right */
 } param_id_t;
 
 /* ── Semantic aliases for common effect parameters   */

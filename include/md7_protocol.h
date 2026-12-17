@@ -102,6 +102,12 @@
 #define CMD_SD_LIST_PRESETS      0x45  /* Board A→C: + fname_len(1)+fname(N) — list SF2 presets */
 #define CMD_SD_LIST_PRESETS_RESP 0x46  /* Board C→A: + total(1)+[file_idx(1)+name_len(1)+name(N)...] */
 #define CMD_SET_SUSTAIN          0x47  /* Board A→C: + pedal(1): 0=off, 1=on */
+/* Board C→A: + mounted(1) — the microSD socket's card-detect switch
+ * (Board C IO8).  1 = a card is seated and mounted, 0 = no card.  Sent
+ * when the switch changes, and once a second as a heartbeat so a Board A
+ * that restarts catches up.  Board A reloads every SD-backed browser and
+ * sample bank when the value changes. */
+#define CMD_SD_STATUS            0x95
 
 /* ── Drum & Sequencer Commands ────────────────── */
 #define CMD_DRUM_NOTE          0x48  /* Board A→C: + drum_note(1) + velocity(1) */

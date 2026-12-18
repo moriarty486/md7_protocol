@@ -212,10 +212,13 @@
  * command below the notices). */
 #define MD7_HOST_CAPS          0x01
 #define MD7_HOST_CAP_PARAMS    0x04
+#define MD7_HOST_CAP_PAGES_2_3 0x20   /* the MIDI and volume pages */
 
 /* Parameter pages and ids.  Ids are the wire contract: add at the end. */
 #define MD7_PAGE_SOUND         0   /* Free Play sound */
 #define MD7_PAGE_SETTINGS      1
+#define MD7_PAGE_MIDI          2   /* the MIDI / USB page */
+#define MD7_PAGE_VOLUMES       3   /* of the mode showing, per output */
 
 typedef enum {
     MD7_SOUND_BEND = 0,            /* -127..127, 0 = centre, stays until set */
@@ -243,6 +246,25 @@ typedef enum {
     MD7_SETTING_MIC_GAIN,          /* 0..100 */
     MD7_SETTING_COUNT
 } md7_setting_param_t;
+
+typedef enum {
+    MD7_MIDI_BLUETOOTH = 0,        /* 0/1, only while USB is off            */
+    MD7_MIDI_USB,                  /* 0/1, only while Bluetooth is off;
+                                    * reboots Board C                       */
+    MD7_MIDI_CHANNEL,              /* 1..16                                 */
+    MD7_MIDI_M0_FEEL,              /* 0..4, the page's disc laws, M0        */
+    MD7_MIDI_M0_FEATURE,           /* 0..4, what the disc sends a PC        */
+    MD7_MIDI_M1_FEEL,
+    MD7_MIDI_M1_FEATURE,
+    MD7_MIDI_COUNT
+} md7_midi_param_t;
+
+typedef enum {
+    MD7_VOLUME_SPEAKER = 0,        /* 0..100, of the mode showing */
+    MD7_VOLUME_HEADPHONE,
+    MD7_VOLUME_USB,
+    MD7_VOLUME_COUNT
+} md7_volume_param_t;
 
 /* Card sync session: + state(1).
  * C→A: ACTIVE at SYNC_BEGIN (Board A shows "Syncing..."), ENDED when the

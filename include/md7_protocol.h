@@ -102,6 +102,12 @@
 #define CMD_SD_LIST_PRESETS      0x45  /* Board A→C: + fname_len(1)+fname(N) — list SF2 presets */
 #define CMD_SD_LIST_PRESETS_RESP 0x46  /* Board C→A: + total(1)+[file_idx(1)+name_len(1)+name(N)...] */
 #define CMD_SET_SUSTAIN          0x47  /* Board A→C: + pedal(1): 0=off, 1=on */
+/* Board C→A: + mounted(1) — the microSD socket's card-detect switch
+ * (Board C IO8).  1 = a card is seated and mounted, 0 = no card.  Sent
+ * when the switch changes, and once a second as a heartbeat so a Board A
+ * that restarts catches up.  Board A reloads every SD-backed browser and
+ * sample bank when the value changes. */
+#define CMD_SD_STATUS            0x95
 
 /* ── Drum & Sequencer Commands ────────────────── */
 #define CMD_DRUM_NOTE          0x48  /* Board A→C: + drum_note(1) + velocity(1) */
@@ -159,6 +165,12 @@
 /* A→C: + program(1), 0-127 — send a MIDI Program Change to the hosts, so a
  * controller or DAW follows the patch Free Play has loaded. */
 #define CMD_MIDI_PC            0x90
+
+/* A→C: + lsb(1) + msb(1), 7 bits each (8192 = centre, as CMD_PITCH_BEND) —
+ * send a MIDI Pitch Bend to the hosts.  Sent only for the unit's own bend
+ * control, never for a bend that came in from a host, so a host that echoes
+ * what it receives cannot start a loop. */
+#define CMD_MIDI_BEND          0x94
 
 /* ── Host tunnel (MD-7 SysEx) ──────────────────────
  * The editor's SysEx protocol (sound engine doc/sysex_implementation.md):
@@ -405,6 +417,49 @@ typedef enum {
 #define DJ_MIX_EQ_TILT         0x02
 #define CMD_ACK_KEYPRESS       0xFD  /* Board C → A: ack for note on/off, + note(1) (legacy, deprecated) */
 
+/* ── MIDI clock and transport (Board A ⇄ C) ───────
+ * Board C owns the clock: the AMY sequencer lives there and beat pulses
+ * (CMD_BEAT_PULSE) already carry its time to Board A, so Board A never sees
+ * a clock tick.  A MIDI Clock byte (F8) from a host is consumed on Board C
+ * and is NOT forwarded in CMD_MIDI_IN.  Start, Continue and Stop (FA, FB,
+ * FC) are still forwarded there, so Board A can start and stop its page.
+ *
+ * Ids 0xA0-0xA2 are chosen clear of every id in use or in an open branch. */
+
+/* A→C: + mode(1) — where tempo comes from.
+ *   MD7_CLOCK_INTERNAL  the unit's own clock; sends nothing
+ *   MD7_CLOCK_SEND      the unit's own clock, and send MIDI Clock, Start and
+ *                       Stop to the hosts while a page is playing
+ *   MD7_CLOCK_EXTERNAL  follow MIDI Clock from a host; sends nothing
+ * Board C starts in MD7_CLOCK_INTERNAL, so Board A sends this after a Board C
+ * reboot (as for CMD_MIDI_CFG).  Any other value is treated as internal. */
+#define CMD_MIDI_CLOCK_MODE    0xA0
+#define MD7_CLOCK_INTERNAL     0
+#define MD7_CLOCK_SEND         1
+#define MD7_CLOCK_EXTERNAL     2
+
+/* A→C: + action(1) + align(1) — Board A's page has started or stopped
+ * playing, for the hosts to follow (MD7_CLOCK_SEND only; ignored otherwise).
+ * action: MD7_TRANSPORT_START or MD7_TRANSPORT_STOP.  For a start, `align` is
+ * the number of PPQ-48 ticks between the steps on which the page can begin
+ * (step ticks × steps per beat the page waits for); Board C sends Start on
+ * the next tick that is a multiple of it, the same tick on which the page
+ * fires its first step, so the host and the page start together. */
+#define CMD_MIDI_TRANSPORT     0xA1
+#define MD7_TRANSPORT_STOP     0
+#define MD7_TRANSPORT_START    1
+
+/* C→A: + state(1) + bpm(2, little-endian) — what the external clock is
+ * doing.  Sent when the state changes, and while locked when the tempo has
+ * moved by 1 BPM or more (at most about 4 a second).  bpm is the tempo Board C
+ * is running at: the followed tempo when locked, and the last followed tempo
+ * when lost (Board C keeps playing at it on its own clock), else 0. */
+#define CMD_MIDI_CLOCK_STATE   0xA2
+#define MD7_CLOCK_STATE_OFF    0   /* not following (mode is not external) */
+#define MD7_CLOCK_STATE_WAIT   1   /* following, no clock yet: internal tempo */
+#define MD7_CLOCK_STATE_LOCKED 2   /* following the host's clock */
+#define MD7_CLOCK_STATE_LOST   3   /* the clock stopped: internal, last tempo */
+
 /* ── Sequencer track channel enums ─────────────── */
 #define SEQ_TRK_COUNT     4
 #define SEQ_TRK_KEYS      13   /* C4..B4 + C-HIGH */
@@ -493,7 +548,13 @@ typedef enum {
     PARAM_FILTER_TYPE     = 0x13,   /* 0=LP12, 1=LP24, 2=BP, 3=HP */
     PARAM_FILTER_ENV      = 0x14,   /* eg0 → cutoff depth */
     PARAM_FILTER_KBD      = 0x15,   /* key tracking */
-    PARAM_FILTER_MOD      = 0x16    /* LFO → cutoff depth */
+    PARAM_FILTER_MOD      = 0x16,   /* LFO → cutoff depth */
+    /* Free Play part mix from a MIDI host (CC7, CC11, CC10), 0..127 each.
+     * They scale the synth bus before the unit's own volume, so the volume
+     * control on the unit is left alone.  127/127/64 is neutral. */
+    PARAM_PART_VOLUME     = 0x17,   /* CC7, squared law */
+    PARAM_PART_EXPRESSION = 0x18,   /* CC11, squared law, multiplies CC7 */
+    PARAM_PART_PAN        = 0x19    /* CC10, 0 = left, 64 = centre, 127 = right */
 } param_id_t;
 
 /* ── Semantic aliases for common effect parameters   */

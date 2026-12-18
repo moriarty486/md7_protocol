@@ -218,10 +218,13 @@
 #define MD7_HOST_SCREEN_TILE   0x72
 #define MD7_SCREEN_STATE       0x01   /* SUBSCRIBE flags */
 #define MD7_SCREEN_TILES       0x02
+#define MD7_SCREEN_DRAW        0x04   /* objects instead of pixels: TILEs of
+                                         * FMT_DRAW; wins over TILES */
 #define MD7_SCREEN_NO_ROW      0x7F
 #define MD7_SCREEN_FMT_RAW     0      /* RGB565 little-endian, row by row     */
 #define MD7_SCREEN_FMT_PALETTE 1      /* draft format, not sent               */
 #define MD7_SCREEN_FMT_RUNS    2      /* palette + runs with long-run escape  */
+#define MD7_SCREEN_FMT_DRAW    3      /* objects (md7_display screen_draw.h)  */
 
 /* A→C: one piece of a notice body too long for one CMD_HOST_RSP:
  * + flags(1) + up to MD7_HOST_PART_MAX body bytes, all 7-bit.  flags: bit 0

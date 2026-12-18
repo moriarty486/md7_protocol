@@ -214,6 +214,10 @@
  * stops streaming to nobody.  Notices longer than one frame cross as
  * CMD_HOST_RSP_PART. */
 #define MD7_HOST_SCREEN_SUBSCRIBE 0x18
+/* MODE_SET: mode (as in STATE) -> status, mode.  Switches after the reply, as
+ * releasing Fn does.  not-found for a mode the Fn menu doesn't list, busy
+ * while the menu, a card sync, calibration or diagnostics is running. */
+#define MD7_HOST_MODE_SET      0x19
 #define MD7_HOST_SCREEN_STATE  0x71
 #define MD7_HOST_SCREEN_TILE   0x72
 #define MD7_SCREEN_STATE       0x01   /* SUBSCRIBE flags */

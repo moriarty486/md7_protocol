@@ -176,7 +176,8 @@
  * The editor's SysEx protocol (sound engine doc/sysex_implementation.md):
  * Board C owns the MIDI endpoints and the SD card; requests about Board A's
  * state go across these, without the F0…F7 framing.  Every byte of a body is
- * 7-bit.  A body must fit one frame (MD7_HOST_BODY_MAX). */
+ * 7-bit.  A body must fit one frame (MD7_HOST_BODY_MAX), except notices
+ * sent in pieces (CMD_HOST_RSP_PART). */
 #define MD7_HOST_BODY_MAX      127
 
 /* C→A: + source(1) + body: seq(1) + cmd(1) + payload(N).  source is
@@ -212,6 +213,47 @@
  * command below the notices). */
 #define MD7_HOST_CAPS          0x01
 #define MD7_HOST_CAP_PARAMS    0x04
+#define MD7_HOST_CAP_SCREEN_STATE 0x08
+#define MD7_HOST_CAP_SCREEN_TILES 0x10
+
+/* ── Screen mirror over the tunnel (MD-7 SysEx §7) ──
+ *   SUBSCRIBE  flags (MD7_SCREEN_*; 0 stops) -> status.  Turning tiles on,
+ *              or asking again with tiles on, sends one whole frame.
+ *   STATE      notice: mode, page, row (0x7F = none), blob of UTF-8 text
+ *   TILE       notice: u14 frame, u14 x, y, width, height, format, blob, crc
+ * Board C also sends SUBSCRIBE itself, with seq 0 and flags 0 and wanting no
+ * reply, when the USB host has gone quiet for 3 s (spec §4), so Board A
+ * stops streaming to nobody.  Notices longer than one frame cross as
+ * CMD_HOST_RSP_PART. */
+#define MD7_HOST_SCREEN_SUBSCRIBE 0x18
+/* MODE_SET: mode (as in STATE) -> status, mode.  Switches after the reply, as
+ * releasing Fn does.  not-found for a mode the Fn menu doesn't list, busy
+ * while the menu, a card sync, calibration or diagnostics is running. */
+#define MD7_HOST_MODE_SET      0x19
+#define MD7_HOST_SCREEN_STATE  0x71
+#define MD7_HOST_SCREEN_TILE   0x72
+#define MD7_SCREEN_STATE       0x01   /* SUBSCRIBE flags */
+#define MD7_SCREEN_TILES       0x02
+#define MD7_SCREEN_DRAW        0x04   /* objects instead of pixels: TILEs of
+                                         * FMT_DRAW; wins over TILES */
+#define MD7_SCREEN_NO_ROW      0x7F
+#define MD7_SCREEN_FMT_RAW     0      /* RGB565 little-endian, row by row     */
+#define MD7_SCREEN_FMT_PALETTE 1      /* draft format, not sent               */
+#define MD7_SCREEN_FMT_RUNS    2      /* palette + runs with long-run escape  */
+#define MD7_SCREEN_FMT_DRAW    3      /* objects (md7_display screen_draw.h)  */
+
+/* A→C: one piece of a notice body too long for one CMD_HOST_RSP:
+ * + flags(1) + up to MD7_HOST_PART_MAX body bytes, all 7-bit.  flags: bit 0
+ * first piece, bit 1 last piece, bits 2-6 a counter that goes up by one per
+ * piece across all messages, so Board C notices a lost piece and drops that
+ * message.  The pieces joined are a body as CMD_HOST_RSP carries it (seq 0 +
+ * cmd + payload), for the USB host, at most MD7_HOST_LONG_BODY_MAX bytes. */
+#define CMD_HOST_RSP_PART      0x98
+#define MD7_HOST_PART_FIRST    0x01
+#define MD7_HOST_PART_LAST     0x02
+#define MD7_HOST_PART_COUNT_SHIFT 2
+#define MD7_HOST_PART_MAX      64
+#define MD7_HOST_LONG_BODY_MAX 504    /* + header (5) + F7 = 510 < 512 */
 
 /* Parameter pages and ids.  Ids are the wire contract: add at the end. */
 #define MD7_PAGE_SOUND         0   /* Free Play sound */

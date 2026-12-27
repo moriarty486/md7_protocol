@@ -128,12 +128,14 @@
 #define CMD_DJ_SCRUB           0x58  /* Board A→C: + deck(1)+signed_delta_cdeg(2) */
 #define CMD_DJ_STATUS          0x59  /* A→C request; C→A active mask + frame progress */
 #define CMD_DJ_RATE            0x5A  /* Board A→C: + deck(1)+signed_rate_permille(2)
-                                      * 1000 = 33 1/3 RPM, negative = reverse,
-                                      * 0 = stop (position retained) */
+                                      * explicit speed: 1000 = 33 1/3 RPM,
+                                      * negative = reverse, 0 = stop (position
+                                      * retained).  Platter-follow uses
+                                      * CMD_DJ_SHAFT instead. */
 #define CMD_DJ_POS             0x5B  /* Board A→C: + deck(1)+signed_delta_cdeg(4,
-                                      * big-endian) — platter travel since the
-                                      * last message; the audio position is
-                                      * servoed onto the accumulated angle */
+                                      * big-endian) — legacy platter travel
+                                      * (pre-CMD_DJ_SHAFT); the audio position
+                                      * is servoed onto the accumulated angle */
 
 /* Board A→C: + deck(1).  Re-latch the disc→file mapping at the CURRENT frame
  * without touching the oscillator.
@@ -144,6 +146,20 @@
  * the whole background interval as error and yank the stream backwards on the
  * first report after returning to the page. */
 #define CMD_DJ_REANCHOR        0x8E
+
+/* Board A→C: + deck(1) + angle_cdeg(2 BE, 0..35999) + rate_ddeg_s(2 BE,
+ * signed, 0.1 deg/s).
+ *
+ * Raw platter shaft telemetry: the M1 fields of Board B's
+ * CMD_SHAFT_TELEMETRY, relayed unchanged (same units, still ABSOLUTE).
+ *
+ * Board A owns WHEN the platter is in control of the deck (Turntable page
+ * active, browser/overlay closed, motor spun up), so it only relays while
+ * that holds.  Board C owns WHAT the motion means: velocity smoothing,
+ * deg/s → rate, the stop dwell/crawl, direction and the disc→file position
+ * servo all live next to the stream they drive.  A missing frame costs one
+ * 2 ms sample, never an offset. */
+#define CMD_DJ_SHAFT           0x8F
 
 /* ── MIDI / USB Out (Board A ⇄ C) ──────────────── */
 #define CMD_MIDI_CC            0x62  /* + cc(1) + value(1) — CC to the hosts    */

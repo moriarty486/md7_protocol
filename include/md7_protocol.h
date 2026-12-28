@@ -277,6 +277,7 @@
 #define MD7_PAGE_SETTINGS      1
 #define MD7_PAGE_MIDI          2   /* the MIDI / USB page */
 #define MD7_PAGE_VOLUMES       3   /* of the mode showing, per output */
+#define MD7_PAGE_LOOPER        4   /* Drum Looper; settable while it shows */
 
 typedef enum {
     MD7_SOUND_BEND = 0,            /* -127..127, 0 = centre, stays until set */
@@ -323,6 +324,21 @@ typedef enum {
     MD7_VOLUME_USB,
     MD7_VOLUME_COUNT
 } md7_volume_param_t;
+
+/* Runs of ids: a run's step or voice n (from 0) is its first id + n. */
+#define MD7_LOOPER_STEPS       16
+#define MD7_LOOPER_VOICES      7
+typedef enum {
+    MD7_LOOPER_STEP = 0,           /* 0..127: bit v = voice v plays here    */
+    MD7_LOOPER_PLAYING = MD7_LOOPER_STEP + MD7_LOOPER_STEPS,     /* 0/1     */
+    MD7_LOOPER_BPM,                /* 60..400                               */
+    MD7_LOOPER_SOUND,              /* 0..20 built-in drum, 258..359 user
+                                    * slot; anything else changes nothing   */
+    MD7_LOOPER_VOLUME = MD7_LOOPER_SOUND + MD7_LOOPER_VOICES,    /* 0..127  */
+    MD7_LOOPER_PAN = MD7_LOOPER_VOLUME + MD7_LOOPER_VOICES,      /* 0..127  */
+    MD7_LOOPER_PITCH = MD7_LOOPER_PAN + MD7_LOOPER_VOICES,       /* -12..12 */
+    MD7_LOOPER_COUNT = MD7_LOOPER_PITCH + MD7_LOOPER_VOICES
+} md7_looper_param_t;
 
 /* Card sync session: + state(1).
  * C→A: ACTIVE at SYNC_BEGIN (Board A shows "Syncing..."), ENDED when the

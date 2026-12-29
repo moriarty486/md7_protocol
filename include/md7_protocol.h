@@ -176,6 +176,10 @@
 #define CMD_MIDI_IN            0x8F
 #define MIDI_IN_SRC_USB        0
 #define MIDI_IN_SRC_BLE        1
+/* The Power In port, whose MIDI Board A relays (CMD_RELAY_TO_C).  Never with
+ * MIDI Clock, Start or Stop: they do not cross. */
+#define MIDI_IN_SRC_POWER_IN   2
+#define MIDI_IN_SRC_COUNT      3
 #define CMD_MIDI_PC            0x90  /* A→C: + program(1) — Program Change to the hosts */
 
 /* A→C: + program(1), 0-127 — send a MIDI Program Change to the hosts, so a
@@ -197,13 +201,14 @@
 #define MD7_HOST_BODY_MAX      127
 
 /* C→A: + source(1) + body: seq(1) + cmd(1) + payload(N).  source is
- * MIDI_IN_SRC_USB or MIDI_IN_SRC_BLE.  Board C also sends HELLO (cmd 0x01,
+ * MIDI_IN_SRC_USB, _BLE or _POWER_IN.  Board C also sends HELLO (cmd 0x01,
  * no payload) on its own to learn Board A's version. */
 #define CMD_HOST_REQ           0x91
 
 /* A→C: + source(1) + body.  A reply: seq(1, copied) + cmd+0x40(1) +
  * status(1) + payload(N).  A notice: seq(1) = 0 + cmd(1, 0x70-0x7F) +
- * payload(N); source is ignored and it goes to the USB host.  The reply to
+ * payload(N); source is ignored and it goes to the USB or Power In host that
+ * last asked about it.  The reply to
  * Board C's HELLO carries status + Board A's version (major, minor, patch).
  * Board C answers the host NAK busy if a reply takes over 200 ms. */
 #define CMD_HOST_RSP           0x92
@@ -271,6 +276,23 @@
 #define MD7_HOST_PART_COUNT_SHIFT 2
 #define MD7_HOST_PART_MAX      64
 #define MD7_HOST_LONG_BODY_MAX 504    /* + header (5) + F7 = 510 < 512 */
+
+/* ── MIDI relay for the Power In port ──────────────
+ * Board A owns that port, Board C the editor's protocol.  Board A passes
+ * complete MD-7 SysEx messages (F0 7D 4D 37 … F7) to Board C, which answers
+ * them as source MIDI_IN_SRC_POWER_IN, and sends the replies and notices back
+ * to the computer.  Either way: + flags(1) + up to MD7_RELAY_PART_MAX message
+ * bytes, F0 and F7 included.  Flags are those of CMD_HOST_RSP_PART, with a
+ * counter for each direction.  A lost piece drops its message; the host
+ * resends.  Splitting, joining and pacing: md7_relay.h.
+ *
+ * A channel message (80-EF, 2 or 3 bytes, no running status) travels in the
+ * same commands as it is: its first byte is 80 or more, and flags never are.
+ * It may come between the pieces of a SysEx message and does not count. */
+#define CMD_RELAY_TO_C         0x9A
+#define CMD_RELAY_TO_A         0x9B
+#define MD7_RELAY_PART_MAX     120
+#define MD7_RELAY_MSG_MAX      512    /* MD7_SYSEX_MAX_MSG on Board C */
 
 /* Parameter pages and ids.  Ids are the wire contract: add at the end. */
 #define MD7_PAGE_SOUND         0   /* Free Play sound */

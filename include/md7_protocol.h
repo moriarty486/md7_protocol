@@ -304,6 +304,16 @@
  * sends 1 when Settings → Firmware opens and 0 when it closes or at boot. */
 #define CMD_USB_UPDATE_MODE    0x9C
 
+/* ── Per-source output gain (Board A→C) ───
+ * + source(1) + gain(2, big-endian).  gain is a linear Q15 multiplier:
+ * 0x0000 = silence, 0x7FFF = unity.  The hardware output stage stays at
+ * full scale; source 0 scales the synth/sampler/looper buses and source 1
+ * scales the Turntable's DJ deck bus, so a background WAV keeps its own
+ * Turntable-mode volume while another mode's volume knob is turned. */
+#define CMD_SET_SOURCE_GAIN    0x9D
+#define SRC_GAIN_SYNTH         0
+#define SRC_GAIN_DECK          1
+
 /* Parameter pages and ids.  Ids are the wire contract: add at the end. */
 #define MD7_PAGE_SOUND         0   /* Free Play sound */
 #define MD7_PAGE_SETTINGS      1

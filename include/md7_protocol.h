@@ -294,6 +294,16 @@
 #define MD7_RELAY_PART_MAX     120
 #define MD7_RELAY_MSG_MAX      512    /* MD7_SYSEX_MAX_MSG on Board C */
 
+/* ── USB ports released for the firmware updater ───
+ * Board A→C: + enabled(1).  Board C's Data port can only be either its USB
+ * role (audio host or MIDI+HID device) or the USB-Serial-JTAG console that
+ * the web updater flashes.  enabled=1 makes Board C boot with both USB roles
+ * off, leaving the console up, without touching the saved roles; enabled=0
+ * returns to the saved role.  Either answer reboots Board C, and the state
+ * is kept in NVS so it survives the updater's flash and reset.  Board A
+ * sends 1 when Settings → Firmware opens and 0 when it closes or at boot. */
+#define CMD_USB_UPDATE_MODE    0x9C
+
 /* Parameter pages and ids.  Ids are the wire contract: add at the end. */
 #define MD7_PAGE_SOUND         0   /* Free Play sound */
 #define MD7_PAGE_SETTINGS      1

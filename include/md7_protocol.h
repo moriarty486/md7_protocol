@@ -359,7 +359,9 @@ typedef enum {
     MD7_LOOPER_VOLUME = MD7_LOOPER_SOUND + MD7_LOOPER_VOICES,    /* 0..127  */
     MD7_LOOPER_PAN = MD7_LOOPER_VOLUME + MD7_LOOPER_VOICES,      /* 0..127  */
     MD7_LOOPER_PITCH = MD7_LOOPER_PAN + MD7_LOOPER_VOICES,       /* -12..12 */
-    MD7_LOOPER_COUNT = MD7_LOOPER_PITCH + MD7_LOOPER_VOICES
+    MD7_LOOPER_SWING = MD7_LOOPER_PITCH + MD7_LOOPER_VOICES,     /* 50..75 %:
+                                    * the first 16th's share of each pair   */
+    MD7_LOOPER_COUNT
 } md7_looper_param_t;
 
 /* Card sync session: + state(1).
